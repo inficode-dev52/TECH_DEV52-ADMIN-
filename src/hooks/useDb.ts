@@ -9,7 +9,7 @@ export function useDb<T = any>(path: string | null) {
   useEffect(() => {
     if (!path) { setLoading(false); setData(null); return; }
     setLoading(true); setError(null);
-    const off = onValue(ref(db, path), (s) => { setData(s.val()); setLoading(false); }, (e) => { setError(errMsg(e)); setLoading(false); });
+    const off = onValue(ref(db, path), (s) => { setData(s.val()); setLoading(false); }, (e) => { console.error("[RTDB DENIED]", path, e); setError(`${path}: ${errMsg(e)}`); setLoading(false); });
     return () => off();
   }, [path, n]);
   return { data, loading, error, retry };
@@ -23,7 +23,7 @@ import { query, orderByChild, limitToLast } from "firebase/database";
 export function useLast(path: string | null, key: string, n: number) {
   const [rows, setRows] = useState<any[]>([]); const [loading, setLoading] = useState(!!path); const [error, setError] = useState<string | null>(null); const [c, setC] = useState(0);
   useEffect(() => { if (!path) { setLoading(false); return; } setLoading(true); setError(null);
-    const off = onValue(query(ref(db, path), orderByChild(key), limitToLast(n)), (s) => { const a: any[] = []; s.forEach((ch) => { a.push({ id: ch.key, ...ch.val() }); }); setRows(a.reverse()); setLoading(false); }, (e) => { setError(errMsg(e)); setLoading(false); });
+    const off = onValue(query(ref(db, path), orderByChild(key), limitToLast(n)), (s) => { const a: any[] = []; s.forEach((ch) => { a.push({ id: ch.key, ...ch.val() }); }); setRows(a.reverse()); setLoading(false); }, (e) => { console.error("[RTDB DENIED]", path, e); setError(`${path}: ${errMsg(e)}`); setLoading(false); });
     return () => off(); }, [path, key, n, c]);
   return { rows, loading, error, retry: () => setC((x) => x + 1) };
 }
