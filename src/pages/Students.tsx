@@ -11,7 +11,7 @@ import DataTable from "../components/ui/DataTable";
 import { Badge, Confirm, ErrorState, Modal, PageHeader, Spinner, TableSkeleton } from "../components/ui/basics";
 
 export default function Students() {
-  const users = useList("users"); const enr = useDb<any>("enrollments"); const prog = useDb<any>("progress"); const courses = useList("courseDrafts"); const t = useToast(); const { can } = useAuth();
+  const users = useList("users"); const enr = useDb<any>("enrollments"); const prog = useDb<any>("progress"); const courses = useList("publicCourses"); const t = useToast(); const { can } = useAuth();
   const [sp, setSp] = useSearchParams(); const [status, setStatus] = useState(""); const [activity, setActivity] = useState(""); const [course, setCourse] = useState(""); const [busy, setBusy] = useState(false); const [kill, setKill] = useState<any>(null); const [pick, setPick] = useState("");
   const title = (id: string) => courses.rows.find((c) => c.id === id)?.title || id;
   const rows = useMemo(() => users.rows.map((u) => { const e = enr.data?.[u.id] || {}; const p = prog.data?.[u.id] || {}; const ps = Object.values(p) as any[];

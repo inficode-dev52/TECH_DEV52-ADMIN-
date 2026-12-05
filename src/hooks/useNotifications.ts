@@ -9,7 +9,7 @@ export interface Notif { id: string; at: number; kind: "student" | "enrollment" 
 export function useNotifications() {
   const { can, user } = useAuth();
   const users = useDb<any>(can("students") ? "users" : null); const enr = useDb<any>(can("enrollments") ? "enrollments" : null);
-  const con = useDb<any>(can("contacts") ? "contacts" : null); const drafts = useDb<any>("courseDrafts"); const reads = useDb<any>(user ? `adminReads/${user.uid}` : null);
+  const con = useDb<any>(can("contacts") ? "contacts" : null); const drafts = useDb<any>("publicCourses"); const reads = useDb<any>(user ? `adminReads/${user.uid}` : null);
   const list = useMemo(() => {
     const n: Notif[] = []; const titles = drafts.data || {};
     toList(users.data).forEach((u) => n.push({ id: `u_${u.id}`, at: u.createdAt, kind: "student", title: "New student registered", body: u.name || u.email, to: "/students" }));

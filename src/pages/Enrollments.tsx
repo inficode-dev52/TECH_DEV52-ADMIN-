@@ -9,7 +9,7 @@ import { Badge, Confirm, ErrorState, Field, Modal, PageHeader, Spinner, TableSke
 
 const tone = (s: string): any => (s === "active" ? "green" : s === "pending" ? "amber" : "red");
 export default function Enrollments() {
-  const enr = useDb<any>("enrollments"); const users = useList("users"); const courses = useList("courseDrafts"); const t = useToast();
+  const enr = useDb<any>("enrollments"); const users = useList("users"); const courses = useList("publicCourses"); const t = useToast();
   const [status, setStatus] = useState(""); const [add, setAdd] = useState<any>(null); const [hist, setHist] = useState<any>(null); const [kill, setKill] = useState<any>(null); const [busy, setBusy] = useState(false);
   const rows = useMemo(() => Object.entries(enr.data || {}).flatMap(([uid, cs]: any) => Object.entries(cs).map(([cid, v]: any) => ({ id: `${uid}__${cid}`, uid, cid, ...v, email: users.rows.find((u) => u.id === uid)?.email || uid, name: users.rows.find((u) => u.id === uid)?.name || "", course: courses.rows.find((c) => c.id === cid)?.title || cid }))).sort((a: any, b: any) => (b.enrolledAt || 0) - (a.enrolledAt || 0)), [enr.data, users.rows, courses.rows]);
   const run = async (fn: () => Promise<any>, ok: string) => { setBusy(true); try { await fn(); t.ok(ok); } catch (e) { t.fail(e, "enrollments"); } finally { setBusy(false); } };

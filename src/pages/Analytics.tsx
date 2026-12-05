@@ -9,7 +9,7 @@ import DataTable from "../components/ui/DataTable";
 import { DashboardSkeleton, ErrorState, PageHeader, Badge } from "../components/ui/basics";
 
 export default function Analytics() {
-  const users = useDb<any>("users"); const enr = useDb<any>("enrollments"); const prog = useDb<any>("progress"); const drafts = useDb<any>("courseDrafts"); const [days, setDays] = useState(30);
+  const users = useDb<any>("users"); const enr = useDb<any>("enrollments"); const prog = useDb<any>("progress"); const drafts = useDb<any>("publicCourses"); const [days, setDays] = useState(30);
   const d = useMemo(() => {
     const cut = days ? Date.now() - days * 864e5 : 0; const courses = toList(drafts.data); const u = toList(users.data);
     const flat = Object.entries(enr.data || {}).flatMap(([uid, cs]: any) => Object.entries(cs).map(([cid, v]: any) => ({ uid, cid, ...v })));

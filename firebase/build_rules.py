@@ -15,7 +15,9 @@ def ROLE(*roles):
         for role in roles
     )
     # Legacy admins without an adminRoles record remain Super Admins.
-    return f"({ADM}) && (!root.child('adminRoles').child(auth.uid).exists() || ({checks}))"
+    return f"({ADM}) && (!root.child('adminRoles').child(auth.uid).exists() || !root.child('adminRoles').child(auth.uid).child('role').exists() || ({checks}))"
+
+
 
 ANY_ADMIN = f"({ADM})"
 CONTENT = ROLE("super", "admin", "content")
@@ -84,19 +86,17 @@ rules = {
     },
 
     "publicCourses": {".read": True, ".write": CONTENT, ".indexOn": ["slug", "categoryId", "createdAt", "status"]},
-    "courses": {".read": ANY_ADMIN, ".write": CONTENT},
-    "courseDrafts": {".read": ANY_ADMIN, ".write": CONTENT},
+    "courses": {".read": CONTENT, ".write": CONTENT},
+    "courseDrafts": {".read": CONTENT, ".write": CONTENT},
     "modules": {
-        ".read": ANY_ADMIN,
         "$courseId": {
-            ".read": f"auth != null && ({ANY_ADMIN} || {STUDENT_LESSON_ACCESS})",
+            ".read": f"auth != null && ({CONTENT} || {STUDENT_LESSON_ACCESS})",
             ".write": CONTENT,
         },
     },
     "lessons": {
-        ".read": ANY_ADMIN,
         "$courseId": {
-            ".read": f"auth != null && ({ANY_ADMIN} || {STUDENT_LESSON_ACCESS})",
+            ".read": f"auth != null && ({CONTENT} || {STUDENT_LESSON_ACCESS})",
             ".write": CONTENT,
         },
     },
