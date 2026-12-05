@@ -33,7 +33,7 @@ The current frontend configuration points to:
 
 The Firebase web API key is public client configuration, not an admin credential. Never add service-account JSON, private keys, payment secrets, or other privileged credentials to this frontend project.
 
-## First Super Admin setup
+## First Super Admin setup\n\nFor the exact initial account bootstrap steps and the known project UID, see [`firebase/BOOTSTRAP_SUPER_ADMIN.txt`](firebase/BOOTSTRAP_SUPER_ADMIN.txt). Confirm the UID in Firebase Authentication before changing database data.\n
 
 1. Create or identify the administrator account in Firebase Authentication.
 2. Copy its exact Firebase Auth UID.
@@ -96,7 +96,7 @@ Build command: `npm run build`
 
 Output directory: `dist`
 
-Deploy `dist/` as a separate Cloudflare Pages project/domain. `public/_redirects` enables SPA route fallback. Do not change the existing Student Website deployment or repository.
+This repository is configured for Cloudflare Workers Builds. Use build command `npm run build` and deploy command `npx wrangler deploy`. `wrangler.jsonc` serves `dist/` through the `ASSETS` binding and enables SPA fallback. Do not change the existing Student Website deployment or repository.
 
 ## Role matrix
 
@@ -140,3 +140,4 @@ The database rules are the authority. `src/lib/roles.ts` only controls the user 
 ## Verification status
 
 This archive has had source-level fixes and JSON syntax validation applied. A complete dependency install, TypeScript check, production build, Firebase Emulator test, live Firebase CRUD test, and live Student Website regression test have **not** been completed in this environment. Treat this as a corrected release candidate, not as independently certified production software, until the checklist above passes.
+\n\n## Cloudflare Worker deployment files\n\n- `wrangler.jsonc` — Worker name, static asset binding, and SPA fallback.\n- `worker.js` — serves the built static assets.\n- The old `public/_redirects` file is intentionally omitted because its redirect rule conflicted with Cloudflare's SPA asset fallback in this Worker deployment.\n
