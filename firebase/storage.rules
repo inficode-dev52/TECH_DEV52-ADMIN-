@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Replace the placeholder with the exact Firebase Auth UIDs of trusted admins.
+    // Storage Rules cannot consult Realtime Database, so the UID allow-list is intentional.
+    match /media/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid in ['REPLACE_WITH_SUPER_ADMIN_UID']
+        && request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/(png|jpeg|webp|gif|svg\\+xml)')
+          || request.resource.contentType == 'application/pdf');
+      allow delete: if request.auth != null
+        && request.auth.uid in ['REPLACE_WITH_SUPER_ADMIN_UID'];
+    }
+  }
+}

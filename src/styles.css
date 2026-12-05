@@ -1,0 +1,21 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-slate-50 text-slate-800 font-sans antialiased dark:bg-slate-950 dark:text-slate-200; min-height: 100dvh; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+@layer components {
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:bg-slate-900 dark:border-slate-800; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed min-h-[40px]; }
+  .btn-primary { @apply btn bg-navy text-white hover:bg-navy-700 dark:bg-brand dark:hover:bg-brand-600; }
+  .btn-ghost { @apply btn border border-slate-200 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700 dark:hover:bg-slate-800; }
+  .btn-danger { @apply btn border border-red-200 text-red-600 bg-white hover:bg-red-50 dark:bg-slate-900 dark:border-red-900 dark:hover:bg-red-950; }
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:bg-slate-900 dark:border-slate-700 min-h-[40px]; }
+  .label { @apply block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-300; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .h-page { @apply font-display text-2xl font-bold text-navy dark:text-white; }
+}
+.shimmer { position: relative; overflow: hidden; border-radius: .75rem; background: rgb(226 232 240 / .7); }
+.dark .shimmer { background: rgb(30 41 59 / .8); }
+.shimmer::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: sh 1.3s infinite; }
+.dark .shimmer::after { background: linear-gradient(90deg, transparent, rgba(148,163,184,.12), transparent); }
+@keyframes sh { 100% { transform: translateX(100%); } }
+@media print { aside, header, .no-print { display: none !important; } body { background: #fff; color: #000; } main { padding: 0 !important; } .card { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

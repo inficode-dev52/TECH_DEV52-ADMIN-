@@ -1,0 +1,35 @@
+import { useMemo, useState } from "react";
+import { Check, History, Plus, Trash2, X } from "lucide-react";
+import { useDb, useList } from "../hooks/useDb";
+import { del, logAction, setEnrollment } from "../lib/db";
+import { fmtDate, fmtDateTime, toList } from "../lib/format";
+import { useToast } from "../context/ToastContext";
+import DataTable from "../components/ui/DataTable";
+import { Badge, Confirm, ErrorState, Field, Modal, PageHeader, Spinner, TableSkeleton } from "../components/ui/basics";
+
+const tone = (s: string): any => (s === "active" ? "green" : s === "pending" ? "amber" : "red");
+export default function Enrollments() {
+  const enr = useDb<any>("enrollments"); const users = useList("users"); const courses = useList("courseDrafts"); const t = useToast();
+  const [status, setStatus] = useState(""); const [add, setAdd] = useState<any>(null); const [hist, setHist] = useState<any>(null); const [kill, setKill] = useState<any>(null); const [busy, setBusy] = useState(false);
+  const rows = useMemo(() => Object.entries(enr.data || {}).flatMap(([uid, cs]: any) => Object.entries(cs).map(([cid, v]: any) => ({ id: `${uid}__${cid}`, uid, cid, ...v, email: users.rows.find((u) => u.id === uid)?.email || uid, name: users.rows.find((u) => u.id === uid)?.name || "", course: courses.rows.find((c) => c.id === cid)?.title || cid }))).sort((a: any, b: any) => (b.enrolledAt || 0) - (a.enrolledAt || 0)), [enr.data, users.rows, courses.rows]);
+  const run = async (fn: () => Promise<any>, ok: string) => { setBusy(true); try { await fn(); t.ok(ok); } catch (e) { t.fail(e, "enrollments"); } finally { setBusy(false); } };
+  if (enr.loading || users.loading || courses.loading) return <><PageHeader title="Enrollments" /><TableSkeleton /></>; const bad = enr.error || users.error || courses.error; if (bad) return <ErrorState message={bad} onRetry={() => { enr.retry(); users.retry(); courses.retry(); }} />;
+  const counts = { active: rows.filter((r: any) => r.status === "active").length, pending: rows.filter((r: any) => r.status === "pending").length, cancelled: rows.filter((r: any) => r.status === "cancelled").length };
+  return (<>
+    <PageHeader title="Enrollments" sub={`${counts.active} active, ${counts.pending} pending, ${counts.cancelled} cancelled`}><button className="btn-primary" onClick={() => setAdd({ status: "active" })}><Plus size={16} /> Manual enrollment</button></PageHeader>
+    <DataTable rows={rows.filter((r: any) => !status || r.status === status)} searchText={(r: any) => `${r.email} ${r.name} ${r.course}`} empty="No enrollments yet"
+      filters={<select className="input !w-auto" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select>}
+      bulk={[{ label: "Approve", run: (r: any[]) => run(async () => { for (const x of r) await setEnrollment(x.uid, x.cid, "active"); }, "Approved.") }, { label: "Revoke", danger: true, run: (r: any[]) => run(async () => { for (const x of r) await setEnrollment(x.uid, x.cid, "cancelled"); }, "Revoked.") }]}
+      cols={[{ key: "s", label: "Student", sort: (r: any) => r.email, render: (r: any) => <div><p className="font-medium">{r.name || r.email}</p>{r.name && <p className="text-xs text-slate-500">{r.email}</p>}</div> }, { key: "c", label: "Course", sort: (r: any) => r.course, render: (r: any) => r.course },
+        { key: "st", label: "Status", sort: (r: any) => r.status, render: (r: any) => <Badge tone={tone(r.status)}>{r.status}</Badge> }, { key: "d", label: "Enrolled", hideOnMobile: true, sort: (r: any) => r.enrolledAt || 0, render: (r: any) => fmtDate(r.enrolledAt) }, { key: "src", label: "Source", hideOnMobile: true, render: (r: any) => (r.grantedByAdmin ? "Admin" : "Self") }]}
+      actions={(r: any) => <><button className="btn-ghost !p-2" aria-label="Approve" title="Approve" disabled={busy || r.status === "active"} onClick={() => run(() => setEnrollment(r.uid, r.cid, "active"), "Approved.")}><Check size={15} /></button><button className="btn-ghost !p-2" aria-label="Revoke" title="Revoke" disabled={busy || r.status === "cancelled"} onClick={() => run(() => setEnrollment(r.uid, r.cid, "cancelled"), "Revoked.")}><X size={15} /></button>
+        <button className="btn-ghost !p-2" aria-label="History" title="History" onClick={() => setHist(r)}><History size={15} /></button><button className="btn-danger !p-2" aria-label="Remove" onClick={() => setKill(r)}><Trash2 size={15} /></button></>} />
+    <Modal open={!!add} title="Manual enrollment" onClose={() => setAdd(null)}>{add && <div className="space-y-4"><Field label="Student"><select className="input" value={add.uid || ""} onChange={(e) => setAdd({ ...add, uid: e.target.value })}><option value="">Select a student</option>{users.rows.map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}</select></Field>
+      <Field label="Course" hint="Only published courses can be assigned."><select className="input" value={add.cid || ""} onChange={(e) => setAdd({ ...add, cid: e.target.value })}><option value="">Select a course</option>{courses.rows.filter((c) => c.status === "published").map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
+      <Field label="Status"><select className="input" value={add.status} onChange={(e) => setAdd({ ...add, status: e.target.value })}><option value="active">Active (access granted)</option><option value="pending">Pending</option></select></Field>
+      <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setAdd(null)}>Cancel</button><button className="btn-primary" disabled={busy} onClick={() => { if (!add.uid || !add.cid) return t.fail("Choose a student and a course."); if (enr.data?.[add.uid]?.[add.cid]) return t.fail("This student already has an enrollment for that course."); run(async () => { await setEnrollment(add.uid, add.cid, add.status, true); setAdd(null); }, "Enrollment created."); }}>{busy && <Spinner />} Enroll</button></div></div>}</Modal>
+    <Modal open={!!hist} title="Enrollment history" onClose={() => setHist(null)}>{hist && <><p className="text-sm text-slate-500 mb-3">{hist.email} in {hist.course}</p><ul className="text-sm space-y-2"><li className="flex justify-between"><span>Enrolled ({hist.grantedByAdmin ? "by admin" : "by student"})</span><span className="text-slate-500">{fmtDateTime(hist.enrolledAt)}</span></li>
+      {toList(hist.history).sort((a, b) => b.at - a.at).map((h) => <li key={h.id} className="flex justify-between"><span>Set to <b>{h.status}</b> by {h.by}</span><span className="text-slate-500">{fmtDateTime(h.at)}</span></li>)}</ul></>}</Modal>
+    <Confirm open={!!kill} title="Remove enrollment?" body={<>Removes {kill?.email}'s enrollment in {kill?.course}. Their progress record is kept.</>} busy={busy} onCancel={() => setKill(null)} onConfirm={() => run(async () => { await del(`enrollments/${kill.uid}/${kill.cid}`); logAction("enrollment", `removed ${kill.uid}/${kill.cid}`); setKill(null); }, "Removed.")} />
+  </>);
+}
