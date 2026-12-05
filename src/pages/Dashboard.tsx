@@ -15,11 +15,11 @@ export const rangeSeries = (times: number[], days: number) => {
 };
 export default function Dashboard() {
   const { can } = useAuth(); const [days, setDays] = useState(30);
-  const users = useDb<any>(can("students") ? "users" : null); const drafts = useDb<any>("courseDrafts"); const cats = useDb<any>("categories"); const mods = useDb<any>("modules"); const les = useDb<any>("lessons");
+  const users = useDb<any>(can("students") ? "users" : null); const drafts = useDb<any>(can("courses") ? "courseDrafts" : null); const cats = useDb<any>(can("categories") ? "categories" : null); const mods = useDb<any>(can("structure") ? "modules" : null); const les = useDb<any>(can("structure") ? "lessons" : null);
   const enr = useDb<any>(can("enrollments") ? "enrollments" : null); const prog = useDb<any>(can("analytics") ? "progress" : null); const logs = useLast(can("system") ? "adminLogs" : null, "at", 8);
   const srcs = [users, drafts, cats, mods, les, enr, prog];
   const d = useMemo(() => {
-    const courses = toList(drafts.data); const u = toList(users.data); const flat = Object.entries(enr.data || {}).flatMap(([uid, cs]: any) => Object.entries(cs).map(([cid, v]: any) => ({ uid, cid, ...v })));
+    const courses = can("courses") ? toList(drafts.data) : []; const u = toList(users.data); const flat = Object.entries(enr.data || {}).flatMap(([uid, cs]: any) => Object.entries(cs).map(([cid, v]: any) => ({ uid, cid, ...v })));
     const monthAgo = Date.now() - 30 * 864e5; const active = new Set<string>(); Object.entries(prog.data || {}).forEach(([uid, cs]: any) => Object.values(cs).forEach((p: any) => p.lastWatchedAt > monthAgo && active.add(uid)));
     const per: Record<string, number> = {}; flat.forEach((e) => (per[e.cid] = (per[e.cid] || 0) + 1));
     const inRange = (t: number) => !days || t >= Date.now() - days * 864e5; const catCount: Record<string, number> = {}; courses.forEach((c) => { const n = cats.data?.[c.categoryId]?.name || "Uncategorized"; catCount[n] = (catCount[n] || 0) + 1; });
@@ -36,14 +36,14 @@ export default function Dashboard() {
   return (<>
     <PageHeader title="Overview" sub="Live numbers from your Firebase database.">
       <select className="input !w-auto" aria-label="Date range" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>All time</option></select></PageHeader>
-    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">{[tile(Users, "Total students", d.u.length, can("students")), tile(UserCheck, "Active (30 days)", d.active, can("analytics")), tile(BookOpen, "Total courses", d.courses.length), tile(Eye, "Published", d.published), tile(FileText, "Drafts", d.courses.length - d.published),
-      tile(Boxes, "Modules", d.modules), tile(Video, "Lessons", d.lessons), tile(GraduationCap, "Enrollments", d.flat.length, can("enrollments")), tile(Gift, "Free courses", d.free), tile(CreditCard, "Paid courses", d.paid)]}</div>
+    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">{[tile(Users, "Total students", d.u.length, can("students")), tile(UserCheck, "Active (30 days)", d.active, can("analytics")), tile(BookOpen, "Total courses", d.courses.length, can("courses")), tile(Eye, "Published", d.published, can("courses")), tile(FileText, "Drafts", d.courses.length - d.published, can("courses")),
+      tile(Boxes, "Modules", d.modules, can("structure")), tile(Video, "Lessons", d.lessons, can("structure")), tile(GraduationCap, "Enrollments", d.flat.length, can("enrollments")), tile(Gift, "Free courses", d.free), tile(CreditCard, "Paid courses", d.paid)]}</div>
     <div className="flex flex-wrap gap-2 mt-5 no-print">{can("courses") && <Link to="/courses/new" className="btn-primary"><Plus size={16} /> New course</Link>}{can("structure") && <Link to="/structure" className="btn-ghost"><Video size={16} /> Add lessons</Link>}{can("contacts") && <Link to="/contacts" className="btn-ghost"><Mail size={16} /> Messages</Link>}{can("homepage") && <Link to="/homepage" className="btn-ghost"><HomeI size={16} /> Edit homepage</Link>}</div>
     <div className="grid gap-4 lg:grid-cols-2 mt-6">
       {can("enrollments") && <Chart title="Enrollments" empty={!d.enrs.some((x) => x.v)}><AreaChart data={d.enrs}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="d" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Area dataKey="v" name="Enrollments" stroke="#2563eb" fill="#2563eb33" /></AreaChart></Chart>}
       {can("students") && <Chart title="Student registrations" empty={!d.regs.some((x) => x.v)}><BarChart data={d.regs}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="d" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="v" name="Registrations" fill="#0b1f4d" radius={[4, 4, 0, 0]} /></BarChart></Chart>}
       {can("enrollments") && <Chart title="Course performance (enrollments)" empty={!d.perf.some((x) => x.v)}><BarChart data={d.perf} layout="vertical"><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis type="number" allowDecimals={false} fontSize={11} /><YAxis type="category" dataKey="name" width={110} fontSize={11} /><Tooltip /><Bar dataKey="v" name="Enrollments" fill="#7c3aed" radius={[0, 4, 4, 0]} /></BarChart></Chart>}
-      <Chart title="Courses by category" empty={!d.cat.length}><PieChart><Pie data={d.cat} dataKey="v" nameKey="name" outerRadius={90}>{d.cat.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /><Legend /></PieChart></Chart>
+      {can("categories") && <Chart title="Courses by category" empty={!d.cat.length}><PieChart><Pie data={d.cat} dataKey="v" nameKey="name" outerRadius={90}>{d.cat.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /><Legend /></PieChart></Chart>}
     </div>
     <div className="grid gap-4 lg:grid-cols-3 mt-6">
       {can("students") && <List title="Recent registrations" items={d.recentU.map((u) => [u.name || u.email, fmtDate(u.createdAt)])} />}
